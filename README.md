@@ -30,6 +30,20 @@ with Ctrl+C and run:
 ./run.sh --refresh
 ```
 
+## Mesh Jungle story
+
+The same snapshot is shown on [Mesh Jungle](https://meshjungle.mmncit.com/story/earthquakes),
+which is a static site with no Python server. There the browser reads the Arrow file itself
+and filters on the GPU, so the gRPC and vector-tile steps below do not happen.
+
+```sh
+make minimals                        # copies into ../3d-minimals/public/data/earthquakes
+make minimals MINIMALS=/path/to/3d-minimals
+make refresh minimals                # takes a new USGS snapshot first
+```
+
+`make help` lists the other targets.
+
 ## Data path
 
 ```mermaid
