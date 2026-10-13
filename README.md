@@ -32,14 +32,22 @@ with Ctrl+C and run:
 
 ## Data path
 
-```text
-USGS GeoJSON feed
-    -> prepare.py -> data/earthquakes.arrow
-    -> ArrowDataService.Query (PyArrow filtering)
-    -> protobuf response over a local gRPC connection
-    -> POST /api/query -> transaction cache
-    -> GET /tiles/{transaction}/{z}/{x}/{y}.pbf
-    -> MapLibre vector source -> WebGL circles
+```mermaid
+flowchart TB
+    subgraph setup["Setup, run once"]
+        direction LR
+        feed["USGS GeoJSON feed<br/>past 30 days"] --> prepare["prepare.py<br/>clean and type rows"] --> arrow[("data/earthquakes.arrow<br/>Arrow IPC file")]
+    end
+    subgraph query["Each filter change"]
+        direction LR
+        filters["Browser filters<br/>magnitude, depth, days"] --> api["POST /api/query"] --> grpc["ArrowDataService.Query<br/>over local gRPC"] --> cache[("Transaction cache<br/>keyed by txn id")]
+    end
+    subgraph tiles["Each map tile"]
+        direction LR
+        tile["GET /tiles/{txn}/{z}/{x}/{y}.pbf"] --> mvt["MVT encoder<br/>events in tile bounds"] --> maplibre["MapLibre vector source"] --> circles["WebGL circles"]
+    end
+    setup -- "Arrow file, memory mapped" --> query
+    query -- "tile URL with txn id" --> tiles
 ```
 
 The Arrow service memory maps one typed IPC file. The HTTP service calls it
