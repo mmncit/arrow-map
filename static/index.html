@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore public USGS earthquakes through a local Arrow and vector-tile map prototype.">
+  <title>Earthquake atlas · Arrow map prototype</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/vendor/maplibre-gl.js"></script>
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wordmark"><svg width="29" height="29" viewBox="0 0 29 29" aria-hidden="true"><circle cx="14.5" cy="14.5" r="12.5" fill="none" stroke="currentColor"/><path d="M3 15h5l3-7 4 14 3-10 2 3h6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>FIELDNOTES<span class="wordmark-sub">A geographic experiment</span></span></div>
+    <div class="prototype-tag">ARROW MAP / LOCAL PROTOTYPE</div>
+    <a class="source-link" href="https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php" target="_blank" rel="noopener noreferrer">USGS data source ↗</a>
+  </header>
+  <main>
+    <aside class="sidebar" aria-label="Earthquake filters and results">
+      <div class="sidebar-intro"><div class="eyebrow">01 / SEISMIC ACTIVITY</div><h1>Earthquake<br>atlas<span>.</span></h1><p>A month of motion, mapped.<br>Explore the events beneath the surface.</p></div>
+      <form id="filters">
+        <div class="section-label">EXPLORE THE RECORD</div>
+        <div class="field"><label for="days">Time window</label><select id="days" name="days"><option value="30">Past 30 days</option><option value="7">Past 7 days</option><option value="1">Past 24 hours</option></select></div>
+        <div class="field"><div class="label-row"><label for="magnitude">Minimum magnitude</label><output id="magnitude-value" for="magnitude">M 2.5</output></div><input type="range" id="magnitude" name="magnitude" min="-2" max="8" step="0.5" value="2.5"><div class="range-labels"><span>All events</span><span>M 8.0</span></div></div>
+        <div class="field"><label for="depth">Maximum depth</label><select id="depth" name="depth"><option value="800">Any depth</option><option value="70">70 km</option><option value="300">300 km</option></select></div>
+        <div class="field"><label for="group">Colour by</label><select id="group" name="group"><option value="magnitude">Magnitude</option><option value="depth">Depth</option></select></div>
+        <div class="presets"><button type="button" id="strong-only">M 4+ only</button><button type="button" id="reset-filters">Reset filters</button></div>
+      </form>
+      <section class="results" aria-label="Query results"><div class="result-number" id="event-count">…</div><div class="result-caption">earthquakes match your filters</div><div id="status" class="status" role="status" aria-live="polite">Loading Arrow snapshot…</div></section>
+      <section class="event-list-section"><div class="section-label">LARGEST IN THIS SELECTION</div><div id="event-list" class="event-list"></div></section>
+      <div class="snapshot-note" id="snapshot-note">Reading snapshot metadata…</div>
+    </aside>
+    <section class="map-section" aria-label="Interactive earthquake map">
+      <div id="map" aria-label="Earthquake locations. Use the event list to select an earthquake with the keyboard."></div>
+      <div class="map-title"><span class="map-title-marker"></span>GLOBAL OBSERVATIONS <span id="map-window">/ 30 DAYS</span></div>
+      <button id="world-view" class="world-button" type="button" aria-label="Return to world view">↗ World view</button>
+      <section class="detail-panel" id="detail" aria-label="Selected earthquake" hidden><button type="button" id="close-detail" aria-label="Close earthquake details">×</button><div class="eyebrow">SELECTED EVENT</div><div id="detail-magnitude" class="detail-magnitude"></div><h2 id="detail-place"></h2><dl><div><dt>Depth</dt><dd id="detail-depth"></dd></div><div><dt>Occurred</dt><dd id="detail-time"></dd></div><div><dt>Coordinates</dt><dd id="detail-location"></dd></div></dl></section>
+      <div class="legend"><div class="section-label" id="legend-title">MAGNITUDE</div><div id="legend-items"></div></div>
+      <details class="inspector" id="inspector"><summary><span class="pipeline-dot"></span>Arrow <span>→</span> gRPC <span>→</span> MVT <span>→</span> WebGL<span class="inspect-label">Inspect</span></summary><div class="inspector-body"><p>A filter change queries the Arrow file through gRPC. The map service caches the result under a transaction ID and encodes visible tiles as protobuf.</p><dl><div><dt>Arrow rows</dt><dd id="arrow-rows">…</dd></div><div><dt>Arrow query</dt><dd id="arrow-time">…</dd></div><div><dt>gRPC round trip</dt><dd id="grpc-time">…</dd></div><div><dt>Protobuf response</dt><dd id="protobuf-size">…</dd></div><div><dt>Arrow file</dt><dd id="arrow-size">…</dd></div></dl><pre id="query-state"></pre></div></details>
+      <div id="map-error" class="map-error" role="alert" hidden></div>
+    </section>
+  </main>
+</body>
+</html>

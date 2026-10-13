@@ -1,0 +1,31 @@
+syntax = "proto3";
+package prototype;
+
+service EarthquakeData {
+  rpc Query(QueryRequest) returns (QueryResponse);
+}
+
+message QueryRequest {
+  double min_magnitude = 1;
+  double max_depth_km = 2;
+  int32 days = 3;
+  string group_by = 4;
+}
+
+message Earthquake {
+  string id = 1;
+  string place = 2;
+  double longitude = 3;
+  double latitude = 4;
+  double magnitude = 5;
+  double depth_km = 6;
+  int64 time_ms = 7;
+  string group = 8;
+  string color = 9;
+}
+
+message QueryResponse {
+  repeated Earthquake events = 1;
+  double arrow_query_ms = 2;
+  int32 scanned_rows = 3;
+}
