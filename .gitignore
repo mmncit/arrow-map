@@ -6,3 +6,5 @@ static/vendor/
 static/world.geojson
 screenshots/
 .DS_Store
+.pytest_cache/
+.ruff_cache/

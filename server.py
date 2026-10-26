@@ -1,12 +1,13 @@
 """Local prototype: Arrow data service -> gRPC -> HTTP tile service -> MapLibre."""
 
+import json
+import os
+import sys
 from collections import Counter, OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from functools import lru_cache
-import json
 from pathlib import Path
-import sys
 from threading import Lock
 from time import perf_counter
 from typing import Literal
@@ -28,6 +29,8 @@ sys.path.insert(0, str(ROOT / "generated"))
 import earthquakes_pb2 as pb
 import earthquakes_pb2_grpc as rpc
 
+from prepare import MAPLIBRE_VERSION
+
 MAGNITUDE_GROUPS = [("Below 2", "#81c7bf"), ("2 to 3", "#e0d894"),
                     ("3 to 4", "#e8b463"), ("4 to 5", "#e77c51"), ("5 and above", "#f14d4e")]
 DEPTH_GROUPS = [("Shallow: below 70 km", "#81c7bf"), ("Intermediate: 70 to 300 km", "#e8b463"),
@@ -35,10 +38,10 @@ DEPTH_GROUPS = [("Shallow: below 70 km", "#81c7bf"), ("Intermediate: 70 to 300 k
 
 
 class ArrowDataService(rpc.EarthquakeDataServicer):
-    def __init__(self):
-        self.source = pa.memory_map(str(ROOT / "data/earthquakes.arrow"), "r")
+    def __init__(self, data_dir):
+        self.source = pa.memory_map(str(data_dir / "earthquakes.arrow"), "r")
         self.table = pa.ipc.open_file(self.source).read_all()
-        self.metadata = json.loads((ROOT / "data/metadata.json").read_text())
+        self.metadata = json.loads((data_dir / "metadata.json").read_text())
 
     def Query(self, request, context):
         start = perf_counter()
@@ -63,7 +66,8 @@ class ArrowDataService(rpc.EarthquakeDataServicer):
 
 @asynccontextmanager
 async def lifespan(app):
-    service = ArrowDataService()
+    # Read at startup rather than import, so tests can point the service at a fixture snapshot.
+    service = ArrowDataService(Path(os.environ.get("ARROW_MAP_DATA", ROOT / "data")))
     grpc_server = grpc.server(ThreadPoolExecutor(max_workers=2))
     rpc.add_EarthquakeDataServicer_to_server(service, grpc_server)
     grpc_port = grpc_server.add_insecure_port("127.0.0.1:0")
@@ -101,7 +105,7 @@ def info():
     service = app.state.service
     return {**service.metadata, "schema": [{"name": field.name, "type": str(field.type)}
                                            for field in service.table.schema],
-            "grpc_port": app.state.grpc_port, "maplibre_version": "5.10.0"}
+            "grpc_port": app.state.grpc_port, "maplibre_version": MAPLIBRE_VERSION}
 
 
 @app.post("/api/query")
@@ -168,5 +172,6 @@ def index():
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 if __name__ == "__main__":
-    print("Open http://127.0.0.1:8765")
-    uvicorn.run(app, host="127.0.0.1", port=8765, log_level="warning")
+    port = int(os.environ.get("PORT", "8765"))
+    print(f"Open http://127.0.0.1:{port}")
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

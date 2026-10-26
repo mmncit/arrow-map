@@ -4,6 +4,8 @@ A standalone local experiment using public USGS earthquakes. Arrow supplies
 queryable data, gRPC carries backend requests, and a map service encodes protobuf
 vector tiles for the browser.
 
+![A month of USGS earthquakes on a dark world map, coloured by magnitude, with filters in a sidebar](docs/map.jpg)
+
 ## Run
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed,
@@ -20,7 +22,10 @@ Everything binds to localhost. No API key, database or credentials are needed.
 
 Change the magnitude, depth, time window or colour grouping. Click a map point or
 an event in the list for its details. Expand the data-path inspector to see the
-actual request, transaction ID and timings.
+actual request, transaction ID and timings. The server listens on port 8765; set
+`PORT` to use another.
+
+![The past week at M 4 and above, coloured by depth: shallow, intermediate and deep events](docs/depth.jpg)
 
 The data is a snapshot of the past 30 days. Time windows end at the USGS snapshot
 timestamp, shown below the event list. To download a new snapshot, stop the server
@@ -64,6 +69,8 @@ flowchart TB
     query -- "tile URL with txn id" --> tiles
 ```
 
+![The M 7.7 Panama earthquake selected, with the inspector showing the Arrow query time, gRPC round trip and protobuf size](docs/inspector.jpg)
+
 The Arrow service memory maps one typed IPC file. The HTTP service calls it
 through a generated gRPC client, assigns a transaction ID, and keeps the result
 in memory. Tile requests select points within the tile bounds and encode them in
@@ -76,6 +83,7 @@ its group colour and magnitude.
 | `prepare.py` | Public downloads, Arrow conversion and protobuf generation |
 | `server.py` | Arrow gRPC service, HTTP API and MVT encoder |
 | `static/app.js` | MapLibre layers, filters and event selection |
+| `tests/` | The query, grouping and tile checks, against a fixture snapshot |
 | `data/earthquakes.arrow` | Generated scratch data, safe to regenerate |
 | `uv.lock` | Resolved Python dependency versions |
 
@@ -89,13 +97,33 @@ assets. After setup, the map requires only the local server. Query snapshots are
 capped at 24 and the tile cache at 256 entries. Refresh the filters if an older
 transaction has expired.
 
+## Tests
+
+```sh
+make test   # pytest, against a small fixture feed; no network
+make lint   # ruff
+```
+
+The tests build a snapshot from eleven hand-made events, six that should survive
+cleaning and five that each break one rule (not an earthquake, no magnitude, no
+geometry, no depth, beyond Web Mercator's latitude limit). They run the real
+gRPC service and HTTP API, then check that:
+
+- the magnitude, depth and time filters return exactly the expected events, with
+  time windows measured from the snapshot rather than the clock
+- magnitude and depth grouping put each event in the right band, and the legend
+  counts add up
+- the world tile's decoded event IDs match an independent Arrow filter
+- each event lands in the tile that contains it, and nowhere else
+- tiles outside the grid, unknown transactions and unsupported filters are
+  rejected
+
 ## Evidence and sources
 
 The first verified snapshot contained 9,911 valid earthquakes. The default
-M 2.5+ filter matched 1,831, and M 4+ matched 985. HTTP checks compared all decoded
-world-tile event IDs with an independent Arrow filter and covered empty results,
-depth grouping and invalid tile requests. Browser checks covered rendering,
-filtering, event selection and the inspector. These counts change on refresh.
+M 2.5+ filter matched 1,831, and M 4+ matched 985. Browser checks covered
+rendering, filtering, event selection and the inspector. These counts change on
+refresh.
 
 The question this prototype answers is whether an Arrow-backed query can feed
 an interactive map through protobuf and vector tiles. That path works with this
@@ -107,3 +135,9 @@ Sources: [USGS GeoJSON feed documentation](https://earthquake.usgs.gov/earthquak
 [MapLibre vector sources](https://maplibre.org/maplibre-gl-js/docs/examples/add-a-vector-tile-source/),
 [MVT encoder](https://github.com/tilezen/mapbox-vector-tile),
 and [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/).
+
+## License
+
+The code is [MIT](LICENSE). The earthquake data comes from the USGS and the
+country outlines from Natural Earth, both in the public domain. MapLibre GL JS is
+BSD-3-Clause and is downloaded at setup rather than committed.
