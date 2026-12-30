@@ -6,7 +6,7 @@ requires-python = ">=3.11,<3.14"
 dependencies = [
   "fastapi>=0.115,<1",
   "uvicorn>=0.34,<1",
-  "pyarrow>=19,<26",
+  "pyarrow>=19,<27",
   "grpcio>=1.70,<2",
   "grpcio-tools>=1.70,<2",
   "mapbox-vector-tile>=2.1,<3",
